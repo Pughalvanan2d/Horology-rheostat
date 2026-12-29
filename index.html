@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horology Rheostat — Mechanical Pocketwatch Simulation</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Main Canvas Stage -->
+    <div class="canvas-stage" id="canvas-stage">
+      <canvas id="horology-canvas" aria-label="Horology Rheostat pocketwatch gameplay canvas"></canvas>
+
+      <!-- Gameplay HUD (Visible during PLAYING / PAUSED) -->
+      <div class="hud-layer hidden" id="gameplay-hud">
+        <header class="hud-top">
+          <div class="hud-brand">
+            <span class="hud-level-badge" id="hud-level-name">Level 1: Apprentice's Calibre</span>
+            <span class="hud-timer" id="hud-timer">00:00</span>
+          </div>
+
+          <div class="hud-metrics">
+            <div class="metric-pill">
+              <span class="metric-label">Transfers</span>
+              <span class="metric-val" id="hud-transfers">0 / 6</span>
+            </div>
+            <div class="metric-pill">
+              <span class="metric-label">Stability</span>
+              <span class="metric-val" id="hud-stability">100%</span>
+            </div>
+            <div class="metric-pill">
+              <span class="metric-label">Collisions</span>
+              <span class="metric-val" id="hud-collisions">0 / 3</span>
+            </div>
+            <div class="metric-pill" id="hud-slips-pill">
+              <span class="metric-label">Coil Slips</span>
+              <span class="metric-val" id="hud-slips">0 / 3</span>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">🔊</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (Space)">⏸</button>
+            <button id="btn-restart-hud" class="icon-btn" type="button" title="Restart (R)">↻</button>
+            <button id="btn-menu-hud" class="icon-btn" type="button" title="Main Menu">☰</button>
+          </div>
+        </header>
+
+        <!-- Warning Banner -->
+        <div class="warning-banner hidden" id="hud-warning-banner" role="alert">
+          <span class="warning-icon">⚠</span>
+          <span id="hud-warning-text">UNSAFE MECHANICAL LOAD</span>
+        </div>
+
+        <!-- Bottom-left Rheostat & Telemetry Dock -->
+        <aside class="hud-dock" aria-label="Rheostat Controls">
+          <div class="dock-header">
+            <span>Rheostat Nodes</span>
+            <span class="dock-hint">Drag dials or use [1-3] + ↑/↓</span>
+          </div>
+          <div class="node-cards" id="hud-node-cards"></div>
+        </aside>
+
+        <!-- Bottom-right Objective & Escapement Readout -->
+        <aside class="hud-objectives" aria-label="Objectives">
+          <div class="obj-title">Escapement &amp; Objectives</div>
+          <div class="obj-row">
+            <span>Escapement State</span>
+            <span class="mono" id="hud-escapement-state">ENGAGED</span>
+          </div>
+          <div class="obj-row">
+            <span>Mainspring Tension</span>
+            <span class="mono" id="hud-coil-tension">0%</span>
+          </div>
+          <div class="obj-progress-wrap">
+            <div class="obj-progress-label">
+              <span>Stabilization Progress</span>
+              <span id="hud-progress-pct">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="hud-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Main Menu Screen -->
+      <div class="screen-overlay" id="screen-menu">
+        <div class="menu-card">
+          <div class="watch-emblem" aria-hidden="true">⚙</div>
+          <h1 class="game-title">Horology Rheostat</h1>
+          <p class="game-subtitle">Precision Pocketwatch Regulation &amp; Mechanical Puzzle</p>
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary btn-lg" type="button">Play Calibre</button>
+            <button id="btn-level-select" class="btn btn-lg" type="button">Level Selection</button>
+            <button id="btn-instructions" class="btn btn-lg" type="button">Instructions</button>
+            <button id="btn-exit" class="btn btn-ghost btn-lg" type="button">Exit to Standby</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection Screen -->
+      <div class="screen-overlay hidden" id="screen-levels">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>Select Pocketwatch Calibre</h2>
+            <button id="btn-levels-back" class="btn btn-sm" type="button">Back</button>
+          </div>
+          <div class="level-grid" id="level-cards-container"></div>
+        </div>
+      </div>
+
+      <!-- Instructions Screen -->
+      <div class="screen-overlay hidden" id="screen-instructions">
+        <div class="modal-card modal-wide">
+          <div class="modal-header">
+            <h2>Horologist's Manual</h2>
+            <button id="btn-instructions-back" class="btn btn-sm" type="button">Back</button>
+          </div>
+          <div class="manual-grid">
+            <div class="manual-item">
+              <h3>1. Rheostat Nodes</h3>
+              <p>Click and drag any glowing brass <strong>Rheostat Node</strong> on the movement (or use sliders / keys <code>1</code>, <code>2</code>, <code>3</code> + <code>↑</code>/<code>↓</code>) to vary coil resistance. Higher resistance slows connected conveyors and gears.</p>
+            </div>
+            <div class="manual-item">
+              <h3>2. Conveyors &amp; Obstacles</h3>
+              <p>Brass pinions travel along conveyor pathways. Regulate resistance to time their passage through static gates and oscillating hazards without colliding.</p>
+            </div>
+            <div class="manual-item">
+              <h3>3. Momentum &amp; Escapement</h3>
+              <p>Coupled gears transfer momentum across puzzle rings. The escapement pallet locks and releases gear teeth rhythmically based on your rheostat regulation.</p>
+            </div>
+            <div class="manual-item">
+              <h3>4. Mainspring Coils</h3>
+              <p>In Level 2, active mainspring coils build tension if speed and resistance become unbalanced. Rebalance quickly when coils warn of <strong>SLIPPING</strong> to avoid chain-reaction spikes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- End / Pause Modal -->
+      <div class="screen-overlay hidden" id="screen-end">
+        <div class="modal-card">
+          <div class="end-badge" id="end-badge">CALIBRE STABILIZED</div>
+          <h2 id="end-title">Level Complete</h2>
+          <p id="end-reason" class="end-reason"></p>
+          <div class="score-grid" id="end-stats">
+            <div class="score-box">
+              <span class="label">Score</span>
+              <span class="val" id="end-score">0</span>
+            </div>
+            <div class="score-box">
+              <span class="label">Time</span>
+              <span class="val" id="end-time">00:00</span>
+            </div>
+            <div class="score-box">
+              <span class="label">Stability</span>
+              <span class="val" id="end-stability">100%</span>
+            </div>
+            <div class="score-box">
+              <span class="label">Collisions</span>
+              <span class="val" id="end-collisions">0</span>
+            </div>
+          </div>
+          <div class="end-actions">
+            <button id="btn-end-next" class="btn btn-primary" type="button">Next Level</button>
+            <button id="btn-end-restart" class="btn" type="button">Restart</button>
+            <button id="btn-end-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
